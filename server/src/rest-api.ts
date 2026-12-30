@@ -6,6 +6,7 @@ import { isValidUrl } from "./utils/validateUrl";
 import { generateSlug } from "./utils/slug";
 import { validateCustomSlug } from "./utils/validateCustomSlug";
 import { validateExpiration } from "./utils/validateExpiration";
+import { getCachedUrl, cacheUrl } from "./utils/urlCache";
 const app = express();
 import { db } from "./db/knex";
 
@@ -80,23 +81,35 @@ app.get("/api/urls/:slug", async (req, res) => {
   });
 });
 //GET :slug - redirect slug to original url
+
+// GET /:slug - Redirect using Redis cache
 app.get("/:slug", async (req, res) => {
-  // Read the slug from the route parameters
   const slug = req.params.slug;
 
-  // Find the matching record in the urls table
-  const retrievedSlug = await db("urls").where({ slug }).first();
+  // 1. Check Redis first
+  let retrievedSlug = await getCachedUrl(slug);
 
-  // Return 404 when no matching URL exists
-  if (!retrievedSlug) {
-    res.status(404).json({
-      success: false,
-      message: "URL not found",
-    });
-    return;
+  if (retrievedSlug) {
+    console.log("Redis cache HIT:", slug);
+  } else {
+    console.log("Redis cache MISS:", slug);
+
+    // 2. If not cached, query PostgreSQL
+    retrievedSlug = await db("urls").where({ slug }).first();
+
+    if (!retrievedSlug) {
+      res.status(404).json({
+        success: false,
+        message: "URL not found",
+      });
+      return;
+    }
+
+    // 3. Store the result in Redis
+    await cacheUrl(retrievedSlug);
   }
 
-  // Return 410 when the URL has expired
+  // 4. Check expiration before redirecting
   if (
     retrievedSlug.expires_at &&
     new Date(retrievedSlug.expires_at).getTime() <= Date.now()
@@ -108,7 +121,7 @@ app.get("/:slug", async (req, res) => {
     return;
   }
 
-  // Redirect to the original URL
+  // 5. Redirect to original URL
   res.redirect(retrievedSlug.original_url);
 });
 
