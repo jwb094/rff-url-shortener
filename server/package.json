@@ -14,7 +14,6 @@
     "migration:rollback": "knex --knexfile ./src/db/knexfile.js migrate:rollback",
     "migration:unlock": "knex --knexfile ./src/db/knexfile.js migrate:unlock",
     "test": "vitest run"
-  
   },
   "author": "",
   "license": "ISC",
@@ -28,7 +27,8 @@
     "knex": "^3.1.0",
     "nodemon": "^3.1.9",
     "pg": "^8.2.0",
-    "prompt-sync": "^4.2.0"
+    "prompt-sync": "^4.2.0",
+    "redis": "^6.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",
