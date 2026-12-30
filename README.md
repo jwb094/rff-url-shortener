@@ -18,6 +18,7 @@
     - [Data Seeding](#data-seeding)
   - [Services Overview](#services-overview)
     - [Backend (Express.js)](#backend-expressjs)
+    - [Caching and Performance](#caching-and-performance)
     - [Frontend (React.js)](#frontend-reactjs)
     - [Database (PostgreSQL)](#database-postgresql)
     - [Development Tools](#development-tools)
@@ -298,6 +299,25 @@ You can seed your database with initial data using Knex.js seed files. To create
 
 ---
 
+
+## Caching and Performance
+
+To improve URL redirection performance, the application uses **Redis as a caching layer**.
+
+When a shortened URL is requested:
+
+1. The API checks Redis for a cached URL record using its short slug.
+2. If the record is found (cache hit), the original URL is retrieved from Redis without querying PostgreSQL.
+3. If the record is not found (cache miss), the API retrieves the URL record from PostgreSQL.
+4. The retrieved record is then stored in Redis for subsequent requests.
+5. Cached records use a default TTL of 300 seconds (5 minutes). Where a URL has an expiry date, the cache TTL is limited to the remaining lifetime of that URL.
+
+This reduces repeated database lookups for frequently accessed shortened URLs.
+
+**Resilience:** If Redis is unavailable, the application falls back to PostgreSQL, allowing URL redirection to continue without the cache.
+
+---
+
 ### Frontend (React.js)
 
 - **Description:** A modern single-page application built with React.js, TypeScript, and Tailwind CSS
@@ -453,18 +473,3 @@ Default Ports:
 - Please make sure that the code you submit is working and runnable by using docker compose up. This will ensure that the code is working in which ever environment you are using.
 
 
-## Caching and Performance
-
-To improve URL redirection performance, the application uses **Redis as a caching layer**.
-
-When a shortened URL is requested:
-
-1. The API checks Redis for a cached URL record using its short slug.
-2. If the record is found (cache hit), the original URL is retrieved from Redis without querying PostgreSQL.
-3. If the record is not found (cache miss), the API retrieves the URL record from PostgreSQL.
-4. The retrieved record is then stored in Redis for subsequent requests.
-5. Cached records use a default TTL of 300 seconds (5 minutes). Where a URL has an expiry date, the cache TTL is limited to the remaining lifetime of that URL.
-
-This reduces repeated database lookups for frequently accessed shortened URLs.
-
-**Resilience:** If Redis is unavailable, the application falls back to PostgreSQL, allowing URL redirection to continue without the cache.
